@@ -5,7 +5,7 @@ class AudioState extends Equatable {
   final Duration position;
   final Duration duration;
   final double playbackSpeed;
-  final String? error; // Added for error handling
+  final String? error;
 
   const AudioState({
     required this.isPlaying,

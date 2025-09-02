@@ -30,14 +30,9 @@ class _EpisodeDetailsScreenState extends State<EpisodeDetailsScreen> {
             automaticallyImplyLeading: false,
             elevation: 0,
             backgroundColor: state.isDarkMode ? ColorConstants.blackColor : ColorConstants.primaryColor,
-            leading: InkWell(
-              onTap: () {
-                Navigator.of(context).pop();
-              },
-              child: const Icon(
-                Icons.arrow_back_ios,
-                color: ColorConstants.whiteColor,
-              ),
+            leading: const Icon(
+              Icons.arrow_back_ios,
+              color: ColorConstants.whiteColor,
             ),
             actions: [
               InkWell(

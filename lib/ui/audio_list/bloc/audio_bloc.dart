@@ -7,7 +7,6 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   AudioBloc() : super(AudioState.initial()) {
-    // Handle PlayPauseEvent
     on<PlayPauseEvent>((event, emit) async {
       try {
         if (event.shouldPlay) {
@@ -20,7 +19,6 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       }
     });
 
-    // Handle SetAudioSourceEvent
     on<SetAudioSourceEvent>((event, emit) async {
       try {
         await _audioPlayer.setUrl(event.audioUrl);
@@ -35,12 +33,10 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       }
     });
 
-    // Handle UpdatePositionEvent
     on<UpdatePositionEvent>((event, emit) {
       emit(state.copyWith(position: event.position));
     });
 
-    // Handle ChangeSpeedEvent
     on<ChangeSpeedEvent>((event, emit) async {
       try {
         await _audioPlayer.setSpeed(event.speed);
@@ -50,7 +46,6 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       }
     });
 
-    // Handle SeekEvent
     on<SeekEvent>((event, emit) async {
       try {
         await _audioPlayer.seek(event.position);
@@ -59,8 +54,6 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         emit(state.copyWith(error: 'Failed to seek: $e'));
       }
     });
-
-    // Handle UpdatePlayerStateEvent
     on<UpdatePlayerStateEvent>((event, emit) {
       emit(state.copyWith(
         isPlaying: event.isPlaying,
@@ -69,7 +62,6 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       ));
     });
 
-    // Listen to player state changes
     _audioPlayer.playerStateStream.listen((playerState) {
       final isPlaying = playerState.playing;
       final duration = _audioPlayer.duration ?? Duration.zero;
@@ -77,12 +69,10 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       add(UpdatePlayerStateEvent(isPlaying, duration, position));
     });
 
-    // Listen to position changes
     _audioPlayer.positionStream.listen((position) {
       add(UpdatePositionEvent(position));
     });
 
-    // Listen to duration changes
     _audioPlayer.durationStream.listen((duration) {
       if (duration != null) {
         add(UpdatePlayerStateEvent(state.isPlaying, duration, state.position));
