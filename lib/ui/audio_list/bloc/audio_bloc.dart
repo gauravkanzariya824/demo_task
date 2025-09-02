@@ -1,48 +1,101 @@
 import 'package:bloc/bloc.dart';
-import 'package:demo_task/ui/audio_list/bloc/audio_event.dart';
-import 'package:demo_task/ui/audio_list/bloc/audio_state.dart';
 import 'package:just_audio/just_audio.dart';
+import 'audio_event.dart';
+import 'audio_state.dart';
 
 class AudioBloc extends Bloc<AudioEvent, AudioState> {
   final AudioPlayer _audioPlayer = AudioPlayer();
 
-  AudioBloc() : super(AudioState(isPlaying: false, position: Duration.zero, duration: Duration.zero, playbackSpeed: 1.0)) {
+  AudioBloc() : super(AudioState.initial()) {
+    // Handle PlayPauseEvent
     on<PlayPauseEvent>((event, emit) async {
-      if (event.play) {
-        await _audioPlayer.play();
-        emit(AudioState(isPlaying: true, position: state.position, duration: state.duration, playbackSpeed: state.playbackSpeed));
-      } else {
-        await _audioPlayer.pause();
-        emit(AudioState(isPlaying: false, position: state.position, duration: state.duration, playbackSpeed: state.playbackSpeed));
+      try {
+        if (event.shouldPlay) {
+          await _audioPlayer.play();
+        } else {
+          await _audioPlayer.pause();
+        }
+      } catch (e) {
+        emit(state.copyWith(error: 'Failed to toggle playback: $e'));
       }
     });
 
+    // Handle SetAudioSourceEvent
+    on<SetAudioSourceEvent>((event, emit) async {
+      try {
+        await _audioPlayer.setUrl(event.audioUrl);
+        emit(state.copyWith(
+          duration: _audioPlayer.duration ?? Duration.zero,
+          position: Duration.zero,
+          isPlaying: false,
+          error: null,
+        ));
+      } catch (e) {
+        emit(state.copyWith(error: 'Failed to set audio source: $e'));
+      }
+    });
+
+    // Handle UpdatePositionEvent
     on<UpdatePositionEvent>((event, emit) {
-      emit(AudioState(isPlaying: state.isPlaying, position: event.position, duration: state.duration, playbackSpeed: state.playbackSpeed));
+      emit(state.copyWith(position: event.position));
     });
 
+    // Handle ChangeSpeedEvent
     on<ChangeSpeedEvent>((event, emit) async {
-      await _audioPlayer.setSpeed(event.speed);
-      emit(AudioState(isPlaying: state.isPlaying, position: state.position, duration: state.duration, playbackSpeed: event.speed));
+      try {
+        await _audioPlayer.setSpeed(event.speed);
+        emit(state.copyWith(playbackSpeed: event.speed));
+      } catch (e) {
+        emit(state.copyWith(error: 'Failed to change speed: $e'));
+      }
     });
 
+    // Handle SeekEvent
+    on<SeekEvent>((event, emit) async {
+      try {
+        await _audioPlayer.seek(event.position);
+        emit(state.copyWith(position: event.position));
+      } catch (e) {
+        emit(state.copyWith(error: 'Failed to seek: $e'));
+      }
+    });
+
+    // Handle UpdatePlayerStateEvent
+    on<UpdatePlayerStateEvent>((event, emit) {
+      emit(state.copyWith(
+        isPlaying: event.isPlaying,
+        duration: event.duration,
+        position: event.position,
+      ));
+    });
+
+    // Listen to player state changes
+    _audioPlayer.playerStateStream.listen((playerState) {
+      final isPlaying = playerState.playing;
+      final duration = _audioPlayer.duration ?? Duration.zero;
+      final position = _audioPlayer.position;
+      add(UpdatePlayerStateEvent(isPlaying, duration, position));
+    });
+
+    // Listen to position changes
     _audioPlayer.positionStream.listen((position) {
       add(UpdatePositionEvent(position));
     });
 
+    // Listen to duration changes
     _audioPlayer.durationStream.listen((duration) {
       if (duration != null) {
-        emit(AudioState(isPlaying: state.isPlaying, position: state.position, duration: duration, playbackSpeed: state.playbackSpeed));
+        add(UpdatePlayerStateEvent(state.isPlaying, duration, state.position));
       }
     });
   }
 
   Future<void> setAudioSource(String url) async {
-    await _audioPlayer.setUrl(url);
+    add(SetAudioSourceEvent(url));
   }
 
   void seek(Duration position) {
-    _audioPlayer.seek(position);
+    add(SeekEvent(position));
   }
 
   @override

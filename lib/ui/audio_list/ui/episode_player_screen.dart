@@ -24,19 +24,19 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<AudioBloc>().setAudioSource(widget.episode.audioUrl);
+    context.read<AudioBloc>().add(SetAudioSourceEvent(widget.episode.audioUrl));
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeBloc, ThemeState>(
-      builder: (context, state) {
+      builder: (context, themeState) {
         return Scaffold(
-          backgroundColor: state.isDarkMode ? ColorConstants.blackColor : ColorConstants.primaryColor,
+          backgroundColor: themeState.isDarkMode ? ColorConstants.blackColor : ColorConstants.primaryColor,
           appBar: AppBar(
             automaticallyImplyLeading: false,
             elevation: 0,
-            backgroundColor: state.isDarkMode ? ColorConstants.blackColor : ColorConstants.primaryColor,
+            backgroundColor: themeState.isDarkMode ? ColorConstants.blackColor : ColorConstants.primaryColor,
             leading: InkWell(
               onTap: () {
                 Navigator.of(context).pop();
@@ -48,14 +48,27 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
             ),
             actions: [
               InkWell(
-                  onTap: () {
-                    context.read<ThemeBloc>().add(ToggleTheme());
-                  },
-                  child: Image.asset(ImageConstant.appBarIcon))
+                onTap: () {
+                  context.read<ThemeBloc>().add(ToggleTheme());
+                },
+                child: Image.asset(ImageConstant.appBarIcon),
+              ),
             ],
           ),
           body: BlocBuilder<AudioBloc, AudioState>(
-            builder: (context, state) {
+            builder: (context, audioState) {
+              if (audioState.error != null) {
+                return Center(
+                  child: Text(
+                    audioState.error!,
+                    style: GoogleFonts.outfit(
+                      textStyle: Theme.of(context).textTheme.displayLarge,
+                      fontSize: 14.sp,
+                      color: ColorConstants.whiteColor,
+                    ),
+                  ),
+                );
+              }
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -73,9 +86,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                             fit: BoxFit.cover,
                           ),
                         ),
-                        SizedBox(
-                          height: 3.h,
-                        ),
+                        SizedBox(height: 3.h),
                         Text(
                           "The Blockchain Experience",
                           style: GoogleFonts.outfit(
@@ -85,9 +96,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(
-                          height: 0.5.h,
-                        ),
+                        SizedBox(height: 0.5.h),
                         Text(
                           "Media3 Labs LLC",
                           style: GoogleFonts.outfit(
@@ -110,12 +119,12 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                         ),
                         SizedBox(height: 2.h),
                         Slider(
-                          value: state.position.inSeconds.toDouble().clamp(0.0, state.duration.inSeconds.toDouble()),
-                          max: state.duration.inSeconds.toDouble(),
+                          value: audioState.position.inSeconds.toDouble().clamp(0.0, audioState.duration.inSeconds.toDouble()),
+                          max: audioState.duration.inSeconds.toDouble(),
                           activeColor: ColorConstants.whiteColor,
                           inactiveColor: Colors.grey[300],
                           onChanged: (value) {
-                            context.read<AudioBloc>().seek(Duration(seconds: value.toInt()));
+                            context.read<AudioBloc>().add(SeekEvent(Duration(seconds: value.toInt())));
                           },
                         ),
                         Padding(
@@ -124,7 +133,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                _formatDuration(state.position),
+                                _formatDuration(audioState.position),
                                 style: GoogleFonts.outfit(
                                   textStyle: Theme.of(context).textTheme.displayLarge,
                                   fontSize: 13.sp,
@@ -133,7 +142,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                                 ),
                               ),
                               Text(
-                                _formatDuration(state.duration),
+                                _formatDuration(audioState.duration),
                                 style: GoogleFonts.outfit(
                                   textStyle: Theme.of(context).textTheme.displayLarge,
                                   fontSize: 13.sp,
@@ -153,7 +162,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                             color: ColorConstants.secondaryColor,
                             child: Center(
                               child: DropdownButton<double>(
-                                value: state.playbackSpeed,
+                                value: audioState.playbackSpeed,
                                 underline: const SizedBox(),
                                 iconDisabledColor: ColorConstants.whiteColor,
                                 iconEnabledColor: ColorConstants.whiteColor,
@@ -166,49 +175,53 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                                 dropdownColor: Colors.grey,
                                 items: [
                                   DropdownMenuItem(
-                                      value: 0.5,
-                                      child: Text(
-                                        '0.5x',
-                                        style: GoogleFonts.outfit(
-                                          textStyle: Theme.of(context).textTheme.displayLarge,
-                                          fontSize: 13.sp,
-                                          color: ColorConstants.whiteColor,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      )),
+                                    value: 0.5,
+                                    child: Text(
+                                      '0.5x',
+                                      style: GoogleFonts.outfit(
+                                        textStyle: Theme.of(context).textTheme.displayLarge,
+                                        fontSize: 13.sp,
+                                        color: ColorConstants.whiteColor,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
                                   DropdownMenuItem(
-                                      value: 1.0,
-                                      child: Text(
-                                        '1.0x',
-                                        style: GoogleFonts.outfit(
-                                          textStyle: Theme.of(context).textTheme.displayLarge,
-                                          fontSize: 13.sp,
-                                          color: ColorConstants.whiteColor,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      )),
+                                    value: 1.0,
+                                    child: Text(
+                                      '1.0x',
+                                      style: GoogleFonts.outfit(
+                                        textStyle: Theme.of(context).textTheme.displayLarge,
+                                        fontSize: 13.sp,
+                                        color: ColorConstants.whiteColor,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
                                   DropdownMenuItem(
-                                      value: 1.5,
-                                      child: Text(
-                                        '1.5x',
-                                        style: GoogleFonts.outfit(
-                                          textStyle: Theme.of(context).textTheme.displayLarge,
-                                          fontSize: 13.sp,
-                                          color: ColorConstants.whiteColor,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      )),
+                                    value: 1.5,
+                                    child: Text(
+                                      '1.5x',
+                                      style: GoogleFonts.outfit(
+                                        textStyle: Theme.of(context).textTheme.displayLarge,
+                                        fontSize: 13.sp,
+                                        color: ColorConstants.whiteColor,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
                                   DropdownMenuItem(
-                                      value: 2.0,
-                                      child: Text(
-                                        '2.0x',
-                                        style: GoogleFonts.outfit(
-                                          textStyle: Theme.of(context).textTheme.displayLarge,
-                                          fontSize: 13.sp,
-                                          color: ColorConstants.whiteColor,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      )),
+                                    value: 2.0,
+                                    child: Text(
+                                      '2.0x',
+                                      style: GoogleFonts.outfit(
+                                        textStyle: Theme.of(context).textTheme.displayLarge,
+                                        fontSize: 13.sp,
+                                        color: ColorConstants.whiteColor,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                                 onChanged: (value) {
                                   if (value != null) {
@@ -230,8 +243,8 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                                 color: ColorConstants.whiteColor,
                               ),
                               onPressed: () {
-                                final newPosition = state.position - const Duration(seconds: 10);
-                                context.read<AudioBloc>().seek(newPosition.inSeconds < 0 ? Duration.zero : newPosition);
+                                final newPosition = audioState.position - const Duration(seconds: 10);
+                                context.read<AudioBloc>().add(SeekEvent(newPosition.inSeconds < 0 ? Duration.zero : newPosition));
                               },
                               tooltip: 'Rewind 10 seconds',
                             ),
@@ -239,13 +252,13 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                             IconButton(
                               iconSize: 60,
                               icon: Icon(
-                                state.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                                audioState.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
                                 color: ColorConstants.whiteColor,
                               ),
                               onPressed: () {
-                                context.read<AudioBloc>().add(PlayPauseEvent(!state.isPlaying));
+                                context.read<AudioBloc>().add(PlayPauseEvent(!audioState.isPlaying));
                               },
-                              tooltip: state.isPlaying ? 'Pause' : 'Play',
+                              tooltip: audioState.isPlaying ? 'Pause' : 'Play',
                             ),
                             const SizedBox(width: 20),
                             IconButton(
@@ -255,8 +268,10 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                                 color: ColorConstants.whiteColor,
                               ),
                               onPressed: () {
-                                final newPosition = state.position + const Duration(seconds: 10);
-                                context.read<AudioBloc>().seek(newPosition > state.duration ? state.duration : newPosition);
+                                final newPosition = audioState.position + const Duration(seconds: 10);
+                                context
+                                    .read<AudioBloc>()
+                                    .add(SeekEvent(newPosition > audioState.duration ? audioState.duration : newPosition));
                               },
                               tooltip: 'Forward 10 seconds',
                             ),
@@ -270,13 +285,10 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                           child: Padding(
                             padding: EdgeInsets.only(left: 3.w, right: 3.w, top: 1.h, bottom: 1.h),
                             child: Row(
-                              // mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 ClipOval(child: Image.asset(ImageConstant.playerDetailsImage)),
-                                SizedBox(
-                                  width: 3.w,
-                                ),
+                                SizedBox(width: 3.w),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -289,9 +301,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    SizedBox(
-                                      height: 0.6.h,
-                                    ),
+                                    SizedBox(height: 0.6.h),
                                     Text(
                                       widget.episode.title,
                                       textAlign: TextAlign.center,
@@ -301,7 +311,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                                         color: ColorConstants.whiteColor,
                                         fontWeight: FontWeight.w400,
                                       ),
-                                    )
+                                    ),
                                   ],
                                 ),
                                 const Spacer(),
@@ -309,7 +319,7 @@ class _EpisodePlayerScreenState extends State<EpisodePlayerScreen> {
                               ],
                             ),
                           ),
-                        )
+                        ),
                       ],
                     ),
                   ),
